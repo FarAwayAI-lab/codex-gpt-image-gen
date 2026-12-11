@@ -98,7 +98,9 @@ codex.cmd exec `
   "使用内置 image_gen 仅沿用参考图画风与光影质感生成 1 张 9:16 竖屏图片：<PROMPT>。完成后保存至 <OUTPUT_DIR>\<FILENAME>.png。"
 ```
 
-**Reading Long Prompts Safely via Stdin** (avoids Windows shell quoting/length issues):
+> ⚠️ **`-i` is variadic and swallows a trailing prompt** (proven 2026-12-11): when the prompt string follows the `-i <image>...` list, Codex consumes it as another image path and fails with `No prompt provided` — the run looks like a proxy/network stall but never started. Either put the prompt **before** the first `-i`, or (preferred for anything long) feed it via stdin with a trailing `-` as below. Same failure family: quoting inside a `hidden.vbs` launcher mangles arguments silently — check `run.log` for `No prompt provided` before blaming the network.
+
+**Reading Long Prompts Safely via Stdin** (avoids Windows shell quoting/length issues; also the fix for the `-i` prompt-swallowing above):
 ```powershell
 Get-Content -Raw -Encoding UTF8 "<PROMPT_FILE.txt>" | codex.cmd exec `
   -m gpt-6.2-sol `
@@ -120,3 +122,9 @@ Get-Content -Raw -Encoding UTF8 "<PROMPT_FILE.txt>" | codex.cmd exec `
 
 ### 4. Compliance & Proof Logging
 When generating assets for short-drama / commercial submissions, log the shot ID, model (`gpt-6.2-sol` / `gpt-6.1-terra`), reasoning effort (`low`), reference image paths, prompt, and timestamp into the project's manifest/proof folder if one exists.
+
+## Launcher discipline on Windows (2026-12-12)
+
+- A `run.bat` launcher with non-ASCII (e.g. Chinese) paths can fail on encoding **with no log at all** — the job looks like it never started. Use a PowerShell `run.ps1` saved **with UTF-8 BOM** instead; PS 5.1 reads BOM-less scripts as ANSI and garbles non-ASCII literals.
+- Same silent-failure family: `hidden.vbs` quoting mangling arguments, and the variadic `-i` swallowing a trailing prompt (`No prompt provided`). When a run produces nothing, read `run.log` first and check these three before blaming network/proxy/quota.
+- Verify provenance before staging outputs: check mtime + this job's run log so another agent's same-day images in the shared folder are not misattributed as this job's product.
