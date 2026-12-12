@@ -128,3 +128,9 @@ When generating assets for short-drama / commercial submissions, log the shot ID
 - A `run.bat` launcher with non-ASCII (e.g. Chinese) paths can fail on encoding **with no log at all** — the job looks like it never started. Use a PowerShell `run.ps1` saved **with UTF-8 BOM** instead; PS 5.1 reads BOM-less scripts as ANSI and garbles non-ASCII literals.
 - Same silent-failure family: `hidden.vbs` quoting mangling arguments, and the variadic `-i` swallowing a trailing prompt (`No prompt provided`). When a run produces nothing, read `run.log` first and check these three before blaming network/proxy/quota.
 - Verify provenance before staging outputs: check mtime + this job's run log so another agent's same-day images in the shared folder are not misattributed as this job's product.
+
+## Model availability & launch verification (2026-12-13)
+- A model name present in `config.toml` is not proof it runs: `gpt-6.3-astra` was configured yet failed with "not supported when using Codex with a ChatGPT account" — read `run.log` for this before blaming proxy/network (proxy was verified healthy in that incident). Pick from the proven scheduling table above (sol low for standard single-character work).
+- Never report "started" from the launch command alone: verify the launcher script file actually landed (read it back / check bytes), the scheduled task exists, and a process or log appears. A merged command can fail partway so the task was never created, or the script never written, while the job still "runs" empty.
+- PowerShell execution policy can block `codex.ps1`; `cmd /c codex.cmd --version` is the reliable probe/invocation form.
+- One-time scheduled-task launchers must be deleted after the run and the deletion verified; a failed delete (e.g. shell syntax error) leaves a loaded launcher behind — check, don't assume.
